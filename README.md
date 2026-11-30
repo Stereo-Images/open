@@ -2,6 +2,8 @@
 
 > *Bell Music for Desktop Listening*
 
+**Version 1.0.0** · [Release notes](docs/releases/v1.0.0.md)
+
 Bells are instruments of distance. Their sound travels far, and that distance is tinged with a special kind of melancholy—the kind that comes after a struggle. I have wanted a music which studies this journey within sound itself: the collision of waves harmonic and inharmonic, and the long decay that follows. Distance gives resonance.
 
 What resonates? [*Open*](https://stereo-images.github.io/open/) answers that question in a multitude of ways. In each performance, every tone is a new physical event, ringing in a particular way and gesturing towards the next. Because Open lives in a browser, I carry that distance with me wherever I go.
@@ -100,6 +102,8 @@ Save the audio for listening and keep its original filename or replay link to pr
 
 
 ### Development and Checks
+
+The app and package release version is **1.0.0**. The earlier `v1.0` tag preserves the October snapshot; `v1.0.0` marks the current release for sharing. Internal replay identifiers in saved links and filenames are separate from the app version and remain unchanged so every saved performance keeps its original sound.
 
 The main player and [Long Studies page](https://stereo-images.github.io/open/studies/) share `player.js`, `style.css` and `wav-worker.js`. Edit those files directly; no player-generation step is needed. Verify from the repository root:
 

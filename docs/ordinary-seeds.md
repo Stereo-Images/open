@@ -38,7 +38,7 @@ The eight reference combinations in [`tests/ordinary-seeds.test.cjs`](../tests/o
 | `008b0195e3db9492e` | `508b0195e3db9492e` |
 | `008b0195e685ff5ef` | `508b0195e685ff5ef` |
 
-The [EP's Long Study](../README.md#open-ep) uses `508b0195e3db9492e` at 121 Hz, with a 44.1 kHz source export. Its source performance is covered separately by [`tests/fm-arch.test.cjs`](../tests/fm-arch.test.cjs).
+The [release's Long Study](../README.md#two-track-release) uses `508b0195e3db9492e` at 121 Hz, with a 44.1 kHz source export. Its source performance is covered separately by [`tests/fm-arch.test.cjs`](../tests/fm-arch.test.cjs).
 
 Tests inject compact melody/performance word combinations at the normal two-word random boundary and press ordinary Play without a replay. They verify all eight marker-5 reference seeds above as well as the sixteen compact combinations in the archived manifest. Separate tests verify odd/even pair counts across unrelated seeds and root tones, preservation of the original first half, matching global FM recipes, unchanged timing and accompaniment, and filename/link/bare-seed replay. Cross-browser floating-point DSP can still differ; exact performance preservation does not promise identical samples across browsers or devices.
 
