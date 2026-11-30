@@ -1,6 +1,6 @@
 // --- START OF SCRIPT ---
 /* ============================================================
-   OPEN — v1.1.0
+   OPEN — v1.0.0
    - Lifecycle: bounded voice tracking, tail-aware completion, and cancellable
      teardown; retains the existing mobile background stop policy.
    - Music Updates Applied: 110Hz Floor/415.30Hz Ceiling, 
@@ -26,7 +26,7 @@
   const idleTitle = document.title;
   // Resolve assets from this script, so every listening page shares one player.
   const playerSourceUrl = document.currentScript?.src || new URL('player.js', window.location.href).href;
-  const workerUrl = new URL('wav-worker.js?v=1.1.0', playerSourceUrl).href;
+  const workerUrl = new URL('wav-worker.js?v=1.0.0', playerSourceUrl).href;
   const playerPageUrl = new URL('player.html', playerSourceUrl).href;
   let sharedPerformance = null;
   let exportTitleTimer = null;
@@ -61,7 +61,7 @@
   // Bump when musical planning or synthesis changes. UI-only releases keep this
   // version; unknown versions must never silently play with a different engine.
   // Engine 2 is reserved for the separate tempo experiment. Musical engine
-  // identifiers are independent of the public v1.1.0 release number.
+  // identifiers are independent of the public v1.0.0 release number.
   const ENGINE_VERSION = "3";
   const LONG_STUDY_ENGINE = "5";
   const FIXED_COLLECTION_ENGINE = "6";
