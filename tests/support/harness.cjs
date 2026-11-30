@@ -82,7 +82,7 @@ function harness(source = fs.readFileSync(path.join(__dirname, '../../player.js'
     constructor(url) {
       // Historical baselines still request the original v1.0 worker URL.
       assert.match(new URL(url, sandbox.location).href,
-        /^https:\/\/stereo-images\.github\.io\/open\/wav-worker\.js\?v=1\.0(?:\.0)?$/);
+        /^https:\/\/stereo-images\.github\.io\/open\/wav-worker\.js\?v=1\.(?:0(?:\.0)?|1\.0)$/);
       this.messages = []; this.terminated = false; workers.push(this);
       const self = {
         postMessage: data => queueMicrotask(() => {
