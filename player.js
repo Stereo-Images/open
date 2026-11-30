@@ -52,8 +52,6 @@
     }
     cachedImpulseBuffer = null;
     sessionSnapshot = null;
-    bridgeAudioEl?.remove();
-    bridgeAudioEl = null;
   }
   window.__OPEN_PLAYER_KILL__ = dispose;
 
@@ -488,7 +486,6 @@
   // =========================
   let audioContext = null;
   let bus = null;
-  let bridgeAudioEl = null;
   let teardownTimer = null;
   let cleanupInterval = null;
   let startRequest = 0;
@@ -540,23 +537,13 @@
 
   function ensureAudioContext() {
     if (audioContext && audioContext.state !== "closed") return;
+    // Declare music playback before opening the device. Safari can otherwise
+    // treat Web Audio as ambient audio; this optional API must not block Play.
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch {}
     const Ctx = window.AudioContext || window.webkitAudioContext;
     audioContext = new Ctx();
-  }
-
-  function ensureBridge() {
-    if (bridgeAudioEl) return;
-    bridgeAudioEl = document.createElement("audio");
-    bridgeAudioEl.id = "open-airplay-bridge";
-    bridgeAudioEl.setAttribute("playsinline", "true");
-    bridgeAudioEl.setAttribute("aria-hidden", "true");
-    bridgeAudioEl.loop = true;
-    bridgeAudioEl.muted = false; // Keep the audio bridge active.
-    Object.assign(bridgeAudioEl.style, {
-      position: "fixed", width: "1px", height: "1px", opacity: "0.01",
-      left: "-9999px", zIndex: "-1", pointerEvents: "none"
-    });
-    document.body.appendChild(bridgeAudioEl);
   }
 
   function createImpulseResponse(ctx, seed = 0, cache = true) {
@@ -681,13 +668,6 @@
     try { bus.streamDest.disconnect(); } catch {}
     bus.streamDest.stream.getTracks().forEach(track => track.stop());
 
-    // Release the bridge stream to prevent lingering iOS audio hardware activity.
-    if (bridgeAudioEl?.srcObject) {
-      try { bridgeAudioEl.pause(); } catch {}
-      try { bridgeAudioEl.srcObject.getTracks().forEach(t => t.stop()); } catch {}
-      try { bridgeAudioEl.srcObject = null; } catch {}
-    }
-
     bus = null;
   }
 
@@ -702,8 +682,11 @@
     try {
       const masterGain = own(audioContext.createGain());
       masterGain.gain.value = MASTER_VOL;
+      // One audible output. Playing the recording stream through an <audio>
+      // element as well duplicates this mix and can add a delayed second onset.
       masterGain.connect(audioContext.destination);
 
+      // Capture only: MediaRecorder consumes this stream without monitoring it.
       const streamDest = own(audioContext.createMediaStreamDestination());
       masterGain.connect(streamDest);
 
@@ -741,9 +724,6 @@
         tailSeconds: reverbNode.buffer.duration + reverbPreDelay.delayTime.value + 0.25 + resonators.tailSeconds
       };
       cleanupInterval = setInterval(cleanupFinishedVoices, 250);
-
-      ensureBridge();
-      bridgeAudioEl.srcObject = streamDest.stream;
     } catch (error) {
       clearInterval(cleanupInterval);
       cleanupInterval = null;
@@ -3763,7 +3743,6 @@
       isPlaying = true;
       sessionStartTime = bus.origin;
       automateMix(bus.masterGain, bus.reverbSend, sessionStartTime, performance.density);
-      if (bridgeAudioEl) bridgeAudioEl.play().catch(()=>{});
 
       setButtonState("playing");
       replayStatus(replay?.partial

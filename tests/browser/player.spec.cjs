@@ -581,9 +581,16 @@ test('native audio and recording survive immediate Stop → Play', async ({ page
     document.getElementById('playNow').click();
   });
   await page.waitForFunction(() => audioProbe.contexts[0].currentTime > 0.3);
-  expect(await page.evaluate(() => document.getElementById('open-airplay-bridge').srcObject.active)).toBe(true);
+  await expect(page.locator('audio')).toHaveCount(0);
+  expect(await page.evaluate(() => {
+    audioProbe.recordingStream = audioProbe.edges
+      .filter(edge => edge.destination instanceof MediaStreamAudioDestinationNode)
+      .at(-1).destination.stream;
+    return audioProbe.recordingStream.active;
+  })).toBe(true);
   await page.keyboard.press('Shift+R');
   await expect(page.locator('#playerStatus')).toHaveText('Recording started');
+  expect(await page.evaluate(() => audioProbe.recorders[0].stream === audioProbe.recordingStream)).toBe(true);
   const recordingStartedAt = await page.evaluate(() => audioProbe.contexts[0].currentTime);
   await page.waitForFunction(start => audioProbe.contexts[0].currentTime > start + 1, recordingStartedAt);
   const downloading = page.waitForEvent('download');
@@ -603,7 +610,7 @@ test('native audio and recording survive immediate Stop → Play', async ({ page
   }, Array.from(recorded));
   expect(peak).toBeGreaterThan(0.0001);
   await page.locator('#stop').click();
-  await page.waitForFunction(() => document.getElementById('open-airplay-bridge').srcObject === null);
+  await page.waitForFunction(() => audioProbe.recordingStream.getTracks().every(track => track.readyState === 'ended'));
   expect(errors).toEqual([]);
 });
 
@@ -647,44 +654,46 @@ test('real WAV rendering and worker encoding allow playback interaction', async 
   expect(tailPeak).toBeLessThanOrEqual(2);
   expect(wav.readUInt32LE(40)).toBe(wav.length - 44);
   expect(wav.subarray(44).some(value => value !== 0)).toBe(true);
-  expect(await page.evaluate(() => document.getElementById('open-airplay-bridge').srcObject.active)).toBe(true);
+  expect(await page.evaluate(() => audioProbe.edges
+    .filter(edge => edge.destination instanceof MediaStreamAudioDestinationNode)
+    .at(-1).destination.stream.active)).toBe(true);
+  await expect(page.locator('audio')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test('the direct output and media bridge are active and share the live mix', async ({ page }) => {
+test('one direct output shares the live mix with a recording stream without an audio element', async ({ page }) => {
   await page.goto('/player.html');
   await page.locator('#playNow').click();
-  await page.waitForFunction(() => {
-    const bridge = document.getElementById('open-airplay-bridge');
-    return bridge && !bridge.paused && bridge.readyState >= 2;
-  });
+  await expect(page.locator('#playNow')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('audio')).toHaveCount(0);
   const routing = await page.evaluate(() => {
     const ctx = audioProbe.contexts[0];
-    const bridge = document.getElementById('open-airplay-bridge');
-    const direct = audioProbe.edges.find(edge => edge.destination === ctx.destination);
-    const stream = audioProbe.edges.find(edge => edge.destination.stream === bridge.srcObject);
-    const source = ctx.createMediaStreamSource(bridge.srcObject);
+    const direct = audioProbe.edges.filter(edge => edge.destination === ctx.destination);
+    const capture = audioProbe.edges.filter(edge => edge.destination instanceof MediaStreamAudioDestinationNode);
+    const stream = capture[0].destination.stream;
+    const source = ctx.createMediaStreamSource(stream);
     const analyser = ctx.createAnalyser();
     source.connect(analyser);
-    audioProbe.bridgeProbe = { source, analyser };
+    audioProbe.mixProbe = { stream, source, analyser };
     return {
-      sharedMix: !!direct && !!stream && direct.source === stream.source,
-      muted: bridge.muted, volume: bridge.volume, tracks: bridge.srcObject.getAudioTracks().length
+      directOutputs: direct.length, recordingOutputs: capture.length,
+      sharedMix: direct.length === 1 && capture.length === 1 && direct[0].source === capture[0].source,
+      active: stream.active, tracks: stream.getAudioTracks().length
     };
   });
-  expect(routing).toEqual({ sharedMix: true, muted: false, volume: 1, tracks: 1 });
+  expect(routing).toEqual({ directOutputs: 1, recordingOutputs: 1, sharedMix: true, active: true, tracks: 1 });
   await expect.poll(() => page.evaluate(() => {
-    const analyser = audioProbe.bridgeProbe.analyser;
+    const analyser = audioProbe.mixProbe.analyser;
     const samples = new Float32Array(analyser.fftSize);
     analyser.getFloatTimeDomainData(samples);
     return samples.some(sample => Math.abs(sample) > 0.0001);
   })).toBe(true);
   await page.evaluate(() => {
-    audioProbe.bridgeProbe.source.disconnect();
-    audioProbe.bridgeProbe.analyser.disconnect();
+    audioProbe.mixProbe.source.disconnect();
+    audioProbe.mixProbe.analyser.disconnect();
   });
   await page.locator('#stop').click();
-  await page.waitForFunction(() => document.getElementById('open-airplay-bridge').srcObject === null);
+  await page.waitForFunction(() => audioProbe.mixProbe.stream.getTracks().every(track => track.readyState === 'ended'));
 });
 
 
@@ -693,18 +702,31 @@ test('reloading the script disposes the old instance and binds controls once', a
   await page.goto('/player.html');
   await page.locator('#playNow').click();
   await expect(page.locator('#playNow')).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => {
+    audioProbe.initialRecordingStream = audioProbe.edges
+      .find(edge => edge.destination instanceof MediaStreamAudioDestinationNode).destination.stream;
+  });
   await page.addScriptTag({ url: '/player.js?reload=1' });
   await page.addScriptTag({ url: '/player.js?reload=2' });
   await expect.poll(() => page.evaluate(() => audioProbe.contexts[0].state)).toBe('closed');
+  expect(await page.evaluate(() => audioProbe.initialRecordingStream.getTracks().every(track => track.readyState === 'ended'))).toBe(true);
   await page.locator('#playNow').click();
   await expect(page.locator('#playNow')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => audioProbe.contexts.length)).toBe(2);
-  await expect(page.locator('#open-airplay-bridge')).toHaveCount(1);
+  await expect(page.locator('audio')).toHaveCount(0);
   await page.keyboard.press('Shift+R');
   await expect(page.locator('#playerStatus')).toHaveText('Recording started');
   expect(await page.evaluate(() => audioProbe.recorders.length)).toBe(1);
+  expect(await page.evaluate(() => {
+    const stream = audioProbe.edges
+      .filter(edge => edge.destination instanceof MediaStreamAudioDestinationNode)
+      .at(-1).destination.stream;
+    return stream.active && audioProbe.recorders[0].stream === stream;
+  })).toBe(true);
   await page.evaluate(() => window.__OPEN_PLAYER_KILL__());
-  await expect(page.locator('#open-airplay-bridge')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => audioProbe.contexts[1].state)).toBe('closed');
+  expect(await page.evaluate(() => audioProbe.recorders[0].stream.getTracks().every(track => track.readyState === 'ended'))).toBe(true);
+  await expect(page.locator('audio')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
