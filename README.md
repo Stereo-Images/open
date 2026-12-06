@@ -18,7 +18,9 @@ The sounds do not ask for your full attention. Rather, they sit alongside whatev
 
 *Open* is a two-track release pairing **Short Study** and **Long Study** as a companion to the [web instrument](https://stereo-images.github.io/open/), with a total running time of about 14 minutes 38 seconds. Both source performances remain replayable in the current app. Press Play to discover your own performance, or use the replay links below to revisit these two.
 
-*Release details and listening links will be added here.*
+Released December 4, 2026.
+
+[Listen to the EP](https://tr.ee/r5RYDIFb-S) · [Open the player](https://stereo-images.github.io/open/).
 
 | Track | Release duration | Seed | Source settings | Replay |
 | --- | --- | --- | --- | --- |
