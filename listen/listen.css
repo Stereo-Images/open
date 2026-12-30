@@ -1,0 +1,65 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: #292827;
+  background: #f4f2ee;
+  font: 100%/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+main { width: min(100% - 40px, 410px); padding: clamp(18px, 4svh, 44px) 0 14px }
+header, footer { text-align: center }
+img {
+  display: block;
+  width: min(68vw, 31vh, 305px);
+  width: min(68vw, 31svh, 305px);
+  height: auto;
+  margin: auto;
+}
+h1 {
+  font-size: clamp(1.42rem, 5.8vw, 1.76rem);
+  font-weight: 550;
+  letter-spacing: -.03em;
+  line-height: 1.16;
+  text-wrap: balance;
+  margin: 18px 0 6px;
+}
+p, footer { color: #706d68; font-size: .94rem; margin: 0 }
+p span { margin: 0 3px }
+nav { display: grid; gap: 8px; margin: clamp(18px, 3svh, 30px) 0 10px }
+a { color: inherit; text-decoration: none }
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(46px, 6.2svh, 56px);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  background: #fdfcf9;
+}
+svg { stroke: #706d68; stroke-width: 1.5; fill: none }
+a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+nav a:hover, nav a:active { background: #e7e3dc }
+footer a { display: inline-block; font-size: .875rem; padding: 14px; text-underline-offset: .25em }
+footer a:hover { text-decoration: underline }
+@media (min-width: 780px) and (min-height: 510px) {
+  main {
+    width: min(88vw, 900px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: clamp(36px, 6vw, 80px);
+    padding: 44px 0;
+  }
+  img { width: min(100%, 54vh) }
+  nav { margin: 0; gap: 10px }
+  footer { grid-column: 1 / -1; margin-top: 28px }
+}
+@media (max-height: 720px) and (max-width: 779px) {
+  img { width: min(55vw, 23svh) }
+  nav { gap: 6px; margin: 16px 0 2px }
+  h1 { margin-top: 12px }
+}
