@@ -20,7 +20,7 @@ The *Open* project culminated in a two-track digital release pairing “Short St
 
 Released December 4, 2026.
 
-[Listen to the EP](https://tr.ee/r5RYDIFb-S) · [Open the player](https://stereo-images.github.io/open/).
+[Listen to the EP](https://aaronkoppel.com/open) · [Open the player](https://stereo-images.github.io/open/).
 
 | Track | Release duration | Seed | Source settings | Replay |
 | --- | --- | --- | --- | --- |
